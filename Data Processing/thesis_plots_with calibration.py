@@ -265,8 +265,8 @@ def fig1_diameter_profile(h, h2=None, h3=None):
         med  = float(np.nanmedian(diam))
         std  = float(np.nanstd(diam))
 
-        ax.plot(pos, sg(diam, 13), lw=1.8, color=color, zorder=2,
-                label=f"inner Ø {lbl} (circle fit, smoothed)")
+        ax.plot(pos, diam, lw=1.8, color=color, zorder=2,
+                label=f"inner Ø {lbl} (circle fit)")
 
         shade_sat(ax, d, color=SAT, alpha=0.10)
 
@@ -326,48 +326,43 @@ def fig1_diameter_profile_lab(h):
 
 # ─────────────────────────────────────────────────────────────────────────────
 # FIGURE 2 — Per-sensor radius traces
-# ─────────────────────────────────────────────────────────────────────────────
 
-def fig2_per_sensor_radius(h, h2=None, h3=None):
+
+
+def fig2_per_sensor_radius(h, h2=None, h3=None, shift2=0, shift3=0):
     fig, axes = plt.subplots(3, 1, figsize=(12, 8), sharex=True)
     fig.subplots_adjust(left=0.08, right=0.97, top=0.90, bottom=0.09, hspace=0.10)
 
-    pos = h["pos_cm"].values
+    pos  = h["pos_cm"].values
+    pos2 = h2["pos_cm"].values + shift2 if h2 is not None else None
+    pos3 = h3["pos_cm"].values + shift3 if h3 is not None else None
+
     sensors = [
-        ("hall1_mm", "sat1", H1, "Hall 1  (0°)"),
-        ("hall2_mm", "sat2", H2, "Hall 2  (120°)"),
-        ("hall3_mm", "sat3", H3, "Hall 3  (240°)"),
+        ("hall1_mm", H1, "Hall 1  (0°)"),
+        ("hall2_mm", H2, "Hall 2  (120°)"),
+        ("hall3_mm", H3, "Hall 3  (240°)"),
     ]
 
-    for ax, (col, satcol, color, label) in zip(axes, sensors):
-        rv = h[col].values
-        ax.plot(pos, rv, lw=1.8, color=color, zorder=2, label=label + " (012)")
+    for ax, (col, color, label) in zip(axes, sensors):
+        ax.plot(pos, h[col].values, lw=1.8, color=color, zorder=2, label=label + " (012)")
         if h2 is not None:
-            ax.plot(h2["pos_cm"].values, h2[col].values, lw=1.8, color=color, zorder=2,
+            ax.plot(pos2, h2[col].values, lw=1.8, color=color, zorder=2,
                     linestyle="--", alpha=0.7, label=label + " (016)")
         if h3 is not None:
-            ax.plot(h3["pos_cm"].values, h3[col].values, lw=1.8, color=color, zorder=2,
-                    linestyle=":", alpha=0.7, label=label + " (017)")
+            ax.plot(pos3, h3[col].values, lw=1.8, color=color, zorder=2,
+                    linestyle=":",  alpha=0.7, label=label + " (017)")
 
-        # saturation ceiling / floor lines
         ax.axhline(SENSOR_MAX_MM, color=LGT, lw=0.8, linestyle="--", zorder=1)
         ax.axhline(SENSOR_MIN_MM, color=LGT, lw=0.8, linestyle="--", zorder=1)
         ax.text(pos[-1] + 0.3, SENSOR_MAX_MM, "max range", fontsize=6, color=LGT, va="center")
         ax.text(pos[-1] + 0.3, SENSOR_MIN_MM, "min range", fontsize=6, color=LGT, va="center")
-
         ax.set_ylim(13.5, 28)
         ax.yaxis.set_major_locator(mticker.MultipleLocator(2))
         apply_style(ax, ylabel="radius (mm)", title="")
         ax.legend(fontsize=8.5, loc="upper right", framealpha=0.9)
 
-    axes[0].set_title(
-        "Individual sensor radii  ",
-        fontsize=9, fontstyle="italic", loc="left", pad=4
-    )
+    axes[0].set_title("Individual sensor radii  ", fontsize=9, fontstyle="italic", loc="left", pad=4)
     axes[-1].set_xlabel("distance (cm)", fontsize=9)
-
-    
-    
     savefig(fig, "fig2_per_sensor_radius.png")
 
 
@@ -691,7 +686,7 @@ if __name__ == "__main__":
 
     print("\nGenerating figures …")
     fig1_diameter_profile(h, h2, h3)
-    fig2_per_sensor_radius(h, h2, h3)
+    fig2_per_sensor_radius(h, h2, h3, shift2=-10, shift3=-10)
     fig1_diameter_profile_lab(hlab)
     fig2_per_sensor_radius_lab(hlab)
     fig5_motion_quality(hlab, speedlab)
